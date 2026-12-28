@@ -1,4 +1,3 @@
-
 const songs = [
 
     {
@@ -86,7 +85,7 @@ const songs = [
     },
 
     {
-        title: "Amali Thumali ",
+        title: "Amali Thumali",
         artist: "Harris Jayaraj",
         src: "songs/song13.mp3",
         image: "images/song13.jpg"
@@ -94,27 +93,27 @@ const songs = [
 
     {
         title: "Anal Mele",
-        artist: " Harris Jayraj",
+        artist: "Harris Jayaraj",
         src: "songs/song14.mp3",
         image: "images/song14.jpg"
     },
 
     {
-        title: "Ennai Kollathey ",
-        artist: " Ztish",
+        title: "Ennai Kollathey",
+        artist: "Ztish",
         src: "songs/song15.mp3",
         image: "images/song15.jpg"
     },
 
     {
         title: "Innum Konjam Neram",
-        artist: "Ar Rahman",
+        artist: "A. R. Rahman",
         src: "songs/song16.mp3",
         image: "images/song16.jpg"
     },
 
     {
-        title: "Kannala Kannala ",
+        title: "Kannala Kannala",
         artist: "Hiphop Tamizha",
         src: "songs/song17.mp3",
         image: "images/song17.jpg"
@@ -122,7 +121,7 @@ const songs = [
 
     {
         title: "Koodamela Koodavechi",
-        artist: "Imman ",
+        artist: "Imman",
         src: "songs/song18.mp3",
         image: "images/song18.jpg"
     },
@@ -150,14 +149,14 @@ const songs = [
 
     {
         title: "Vaarayo Vaarayo",
-        artist: "Harris Jayaraj ",
+        artist: "Harris Jayaraj",
         src: "songs/song22.mp3",
         image: "images/song22.jpg"
     },
 
     {
         title: "Yaar Intha",
-        artist: "Yuvan Shankar",
+        artist: "Yuvan Shankar Raja",
         src: "songs/song23.mp3",
         image: "images/song23.jpg"
     },
@@ -178,35 +177,35 @@ const songs = [
 
     {
         title: "Adada Mazhaida",
-        artist: " Yuvanshankar Raja",
+        artist: "Yuvan Shankar Raja",
         src: "songs/song26.mp3",
         image: "images/song26.jpg"
     },
 
     {
         title: "En Kadhal Solla",
-        artist: " Yuvanshankar Raja",
+        artist: "Yuvan Shankar Raja",
         src: "songs/song27.mp3",
         image: "images/song27.jpg"
     },
 
     {
         title: "Suthuthe Suthuthe Bhoomi",
-        artist: " Yuvanshankar Raja",
+        artist: "Yuvan Shankar Raja",
         src: "songs/song28.mp3",
         image: "images/song28.jpg"
     },
 
     {
         title: "Thuli Thuli",
-        artist: " Yuvanshankar Raja",
+        artist: "Yuvan Shankar Raja",
         src: "songs/song29.mp3",
         image: "images/song29.jpg"
     },
 
     {
         title: "Munbe Vaa",
-        artist: "A.R Raham",
+        artist: "A. R. Rahman",
         src: "songs/song30.mp3",
         image: "images/song30.jpg"
     }
@@ -347,8 +346,6 @@ function loadSong(index) {
 
     audio.load();
 
-    addToRecentlyPlayed(index);
-
     updateLikeButton();
 
     updateNowPlayingScreen();
@@ -401,6 +398,8 @@ function playSong() {
         .then(() => {
 
             playPause.textContent = "⏸";
+
+            addToRecentlyPlayed(currentIndex);
 
             const visualizer =
                 document.getElementById("visualizer");
@@ -1344,8 +1343,8 @@ if (searchInput) {
                     song.artist.toLowerCase();
 
                 return (
-                    title.startsWith(text) ||
-                    artist.startsWith(text)
+                    title.includes(text) ||
+                    artist.includes(text)
                 );
 
             });
@@ -1498,7 +1497,7 @@ if (createPlaylistBtn) {
 
             if (name === "") {
 
-                alert(
+                showToast(
                     "Enter a playlist name."
                 );
 
@@ -1509,7 +1508,7 @@ if (createPlaylistBtn) {
 
             if (playlists[name]) {
 
-                alert(
+                showToast(
                     "Playlist already exists."
                 );
 
@@ -1916,13 +1915,13 @@ function addSongToPlaylist(name) {
 
         savePlaylists();
 
-        alert(
+        showToast(
             "Song added to " + name
         );
 
     } else {
 
-        alert(
+        showToast(
             "Song is already in this playlist."
         );
 
@@ -2985,3 +2984,69 @@ resetEqualizer.addEventListener("click", () => {
 
 });
 
+
+/* ========================================
+   VISUAL EFFECTS
+======================================== */
+
+let toastTimer;
+
+function showToast(message) {
+    const toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+}
+
+/* Coloured fill on every slider */
+function paintRange(input) {
+    const min = Number(input.min || 0);
+    const max = Number(input.max || 100);
+    const percent = ((input.value - min) / (max - min)) * 100;
+    input.style.setProperty("--fill", percent + "%");
+}
+
+const ranges = document.querySelectorAll('input[type="range"]');
+const paintAll = () => ranges.forEach(paintRange);
+
+document.addEventListener("input", paintAll);
+document.addEventListener("click", paintAll);
+document.addEventListener("keydown", () => requestAnimationFrame(paintAll));
+audio.addEventListener("timeupdate", paintAll);
+audio.addEventListener("emptied", () => {
+    progress.value = 0;
+    currentTime.textContent = duration.textContent = "0:00";
+    paintAll();
+});
+paintAll();
+
+/* Glow and pulse only while music is playing */
+["play", "pause", "emptied"].forEach(type =>
+    audio.addEventListener(type, () =>
+        document.body.classList.toggle("is-playing", !audio.paused)
+    )
+);
+
+/* Ripple on button press */
+document.addEventListener("pointerdown", event => {
+    const button = event.target.closest(
+        "#heroExploreBtn, #createPlaylistBtn, #playPause, .sidebar button, .settings-action, .addPlaylistBtn, .card-play-btn"
+    );
+    if (!button) return;
+
+    const box = button.getBoundingClientRect();
+    const size = Math.max(box.width, box.height);
+    const ripple = document.createElement("span");
+    ripple.className = "ripple";
+    ripple.style.width = ripple.style.height = size + "px";
+    ripple.style.left = event.clientX - box.left - size / 2 + "px";
+    ripple.style.top = event.clientY - box.top - size / 2 + "px";
+    button.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 600);
+});
+
+/* Cards appear one after another */
+document.querySelectorAll("#songList .song-card").forEach((card, i) =>
+    card.style.setProperty("--delay", Math.min(i * 45, 600) + "ms")
+);
