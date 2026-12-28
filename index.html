@@ -22,6 +22,8 @@
         ✕
     </button>
 
+    <div class="np-backdrop" id="npBackdrop"></div>
+
     <div class="now-playing-content">
 
         <img
@@ -42,7 +44,19 @@
             Artist
         </p>
 
-        <div class="now-playing-glow"></div>
+        <div class="np-seek">
+            <span id="npTime">0:00</span>
+            <input type="range" id="npProgress" min="0" max="100" value="0" aria-label="Seek">
+            <span id="npDuration">0:00</span>
+        </div>
+
+        <div class="np-buttons">
+            <button data-for="shuffle" aria-label="Shuffle">🔀</button>
+            <button data-for="previous" aria-label="Previous">⏮</button>
+            <button data-for="playPause" id="npPlay" aria-label="Play or pause">▶</button>
+            <button data-for="next" aria-label="Next">⏭</button>
+            <button data-for="like" id="npLike" aria-label="Like">♡</button>
+        </div>
 
     </div>
 
@@ -123,6 +137,8 @@
             All Songs
             <span id="songCount"></span>
         </h2>
+
+        <div class="chips" id="artistChips"></div>
 
         <div
             class="song-grid"
@@ -293,12 +309,32 @@
 
 
             <div class="setting-row">
+                <div><h3>🎨 Theme</h3><p>Choose your colour</p></div>
+                <div class="swatches" id="themeSwatches"></div>
+            </div>
 
-                <div>
+            <div class="setting-row">
+                <div><h3>⏩ Playback Speed</h3><p>Slow down or speed up songs</p></div>
+                <select id="speedSelect" class="setting-select" aria-label="Playback speed">
+                    <option value="0.75">0.75x</option>
+                    <option value="1" selected>Normal</option>
+                    <option value="1.25">1.25x</option>
+                    <option value="1.5">1.5x</option>
+                </select>
+            </div>
 
-                    <h3>
-                        ListenX Version
-                    </h3>
+            <div class="setting-row">
+                <div><h3>🌙 Sleep Timer</h3><p id="sleepStatus">Pause music automatically</p></div>
+                <select id="sleepSelect" class="setting-select" aria-label="Sleep timer">
+                    <option value="0">Off</option>
+                    <option value="15">15 minutes</option>
+                    <option value="30">30 minutes</option>
+                    <option value="60">60 minutes</option>
+                </select>
+            </div>
+
+            <div class="setting-row">
+                <div><h3>ListenX Version</h3>
 
                     <p>
                         Your music player
@@ -307,7 +343,7 @@
                 </div>
 
                 <span class="setting-status">
-                    1.0
+                    2.0
                 </span>
 
             </div>
