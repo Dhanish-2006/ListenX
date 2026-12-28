@@ -2542,7 +2542,9 @@ document.addEventListener(
             event.target.tagName ===
             "INPUT" ||
             event.target.tagName ===
-            "TEXTAREA"
+            "TEXTAREA" ||
+            event.target.tagName ===
+            "SELECT"
         ) {
 
             return;
@@ -3050,3 +3052,230 @@ document.addEventListener("pointerdown", event => {
 document.querySelectorAll("#songList .song-card").forEach((card, i) =>
     card.style.setProperty("--delay", Math.min(i * 45, 600) + "ms")
 );
+
+/* ========================================
+   NEW FEATURES
+======================================== */
+
+const byId = id => document.getElementById(id);
+const songCards = document.querySelectorAll("#songList .song-card");
+
+/* --- Saved settings (read before anything changes them) --- */
+const savedSong = Number(localStorage.getItem("lastSong"));
+const savedTime = Number(localStorage.getItem("lastTime"));
+const savedVolume = localStorage.getItem("volume");
+const savedSpeed = localStorage.getItem("speed") || "1";
+
+/* --- Themes --- */
+const themes = { violet: "#7c3cff", ocean: "#0ea5e9", sunset: "#f43f5e", forest: "#10b981" };
+
+function setTheme(name) {
+    document.documentElement.dataset.theme = name;
+    localStorage.setItem("theme", name);
+    document.querySelectorAll(".swatch").forEach(s =>
+        s.classList.toggle("selected", s.dataset.name === name)
+    );
+}
+
+Object.entries(themes).forEach(([name, colour]) => {
+    const swatch = document.createElement("button");
+    swatch.className = "swatch";
+    swatch.dataset.name = name;
+    swatch.title = name;
+    swatch.style.background = colour;
+    swatch.addEventListener("click", () => setTheme(name));
+    byId("themeSwatches").appendChild(swatch);
+});
+setTheme(localStorage.getItem("theme") || "violet");
+
+/* --- Playback speed --- */
+function setSpeed(value) {
+    audio.defaultPlaybackRate = audio.playbackRate = Number(value);
+    byId("speedSelect").value = value;
+    localStorage.setItem("speed", value);
+}
+byId("speedSelect").addEventListener("change", e => setSpeed(e.target.value));
+setSpeed(savedSpeed);
+
+/* --- Sleep timer --- */
+let sleepEnd = 0;
+
+byId("sleepSelect").addEventListener("change", e => {
+    const minutes = Number(e.target.value);
+    sleepEnd = minutes ? Date.now() + minutes * 60000 : 0;
+    showToast(minutes ? "Music will pause in " + minutes + " minutes" : "Sleep timer off");
+    updateSleep();
+});
+
+function updateSleep() {
+    if (sleepEnd && Date.now() >= sleepEnd) {
+        sleepEnd = 0;
+        byId("sleepSelect").value = "0";
+        pauseSong();
+        showToast("Sleep timer finished 🌙");
+    }
+    byId("sleepStatus").textContent = sleepEnd
+        ? formatTime((sleepEnd - Date.now()) / 1000) + " remaining"
+        : "Pause music automatically";
+}
+setInterval(updateSleep, 1000);
+
+/* --- Artist filter chips --- */
+const artistCount = {};
+songs.forEach(s => artistCount[s.artist] = (artistCount[s.artist] || 0) + 1);
+
+["All", ...Object.keys(artistCount).filter(a => artistCount[a] > 1)].forEach(artist => {
+    const chip = document.createElement("button");
+    chip.className = "chip" + (artist === "All" ? " selected" : "");
+    chip.textContent = artist;
+    chip.addEventListener("click", () => {
+        document.querySelectorAll(".chip").forEach(c => c.classList.toggle("selected", c === chip));
+        let shown = 0;
+        songCards.forEach(card => {
+            const match = artist === "All" || songs[card.dataset.index].artist === artist;
+            card.classList.toggle("hidden", !match);
+            card.classList.remove("in");
+            if (match) {
+                shown++;
+                requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add("in")));
+            }
+        });
+        byId("songCount").textContent = "(" + shown + ")";
+    });
+    byId("artistChips").appendChild(chip);
+});
+
+/* --- Reveal cards on scroll, tilt them under the mouse --- */
+const revealer = new IntersectionObserver(entries => entries.forEach(entry => {
+    if (entry.isIntersecting) {
+        entry.target.classList.add("in");
+        revealer.unobserve(entry.target);
+    }
+}), { threshold: 0.1 });
+
+songCards.forEach(card => {
+    card.classList.add("reveal");
+    revealer.observe(card);
+    card.addEventListener("pointermove", e => {
+        if (e.pointerType !== "mouse") return;
+        const box = card.getBoundingClientRect();
+        card.style.setProperty("--ry", ((e.clientX - box.left) / box.width - 0.5) * 12 + "deg");
+        card.style.setProperty("--rx", (0.5 - (e.clientY - box.top) / box.height) * 12 + "deg");
+    });
+});
+
+/* --- Current song: highlight, backdrop, lock-screen info --- */
+function refreshCurrent() {
+    const song = songs[currentIndex];
+    songCards.forEach(c => c.classList.toggle("current", Number(c.dataset.index) === currentIndex));
+    byId("npBackdrop").style.backgroundImage = 'url("' + song.image + '")';
+    if ("mediaSession" in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+            title: song.title,
+            artist: song.artist,
+            artwork: [{ src: song.image }]
+        });
+    }
+}
+audio.addEventListener("loadstart", refreshCurrent);
+
+if ("mediaSession" in navigator) {
+    navigator.mediaSession.setActionHandler("play", playSong);
+    navigator.mediaSession.setActionHandler("pause", pauseSong);
+    navigator.mediaSession.setActionHandler("nexttrack", nextSong);
+    navigator.mediaSession.setActionHandler("previoustrack", previousSong);
+}
+
+/* --- Full screen player controls --- */
+const npButtons = document.querySelectorAll(".np-buttons button");
+const npProgress = byId("npProgress");
+
+function syncNowPlaying() {
+    byId("npPlay").textContent = playPause.textContent.trim();
+    byId("npLike").textContent = like.textContent.trim();
+    npButtons[0].style.background = shuffleMode ? "var(--accent)" : "";
+}
+
+npButtons.forEach(button => button.addEventListener("click", () => {
+    byId(button.dataset.for).click();
+    syncNowPlaying();
+}));
+
+new MutationObserver(syncNowPlaying).observe(document.querySelector(".player-controls"), {
+    subtree: true, childList: true, characterData: true
+});
+
+function syncTime() {
+    npProgress.value = progress.value;
+    byId("npTime").textContent = currentTime.textContent.trim();
+    byId("npDuration").textContent = duration.textContent.trim();
+    paintRange(npProgress);
+}
+["timeupdate", "emptied"].forEach(type => audio.addEventListener(type, syncTime));
+
+npProgress.addEventListener("input", () => {
+    if (audio.duration) audio.currentTime = (npProgress.value / 100) * audio.duration;
+});
+
+/* Swipe the big cover to change song */
+let swipeStart = null;
+nowPlayingCover.draggable = false;
+nowPlayingCover.addEventListener("pointerdown", e => swipeStart = e.clientX);
+nowPlayingCover.addEventListener("pointerup", e => {
+    if (swipeStart === null) return;
+    const distance = e.clientX - swipeStart;
+    swipeStart = null;
+    if (distance < -60) nextSong();
+    if (distance > 60) previousSong();
+});
+
+/* Esc closes whatever is open */
+document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    [nowPlayingScreen, queuePanel, popup, shortcutsPopup].forEach(el => el.classList.add("hidden"));
+});
+
+/* --- Heart burst when liking --- */
+like.addEventListener("click", () => {
+    syncNowPlaying();
+    if (!likedSongs.includes(currentIndex)) return;
+    const source = nowPlayingScreen.classList.contains("hidden") ? like : byId("npLike");
+    const box = source.getBoundingClientRect();
+    for (let i = 0; i < 8; i++) {
+        const heart = document.createElement("span");
+        heart.className = "heart";
+        heart.textContent = "♥";
+        heart.style.left = box.left + box.width / 2 - 8 + "px";
+        heart.style.top = box.top + "px";
+        heart.style.setProperty("--x", Math.cos(i * Math.PI / 4) * 60 + "px");
+        heart.style.setProperty("--y", Math.sin(i * Math.PI / 4) * 60 - 30 + "px");
+        document.body.appendChild(heart);
+        setTimeout(() => heart.remove(), 900);
+    }
+});
+
+/* --- Remember song, position and volume --- */
+if (savedVolume !== null) {
+    audio.volume = volume.value = Number(savedVolume);
+    updateVolumeIcon();
+}
+audio.addEventListener("volumechange", () => localStorage.setItem("volume", audio.volume));
+
+if (songs[savedSong]) loadSong(savedSong);
+if (savedTime > 0) {
+    const resume = () => { audio.currentTime = savedTime; };
+    audio.addEventListener("loadedmetadata", resume, { once: true });
+    /* forget the saved position if another song is chosen first */
+    setTimeout(() => audio.addEventListener("emptied",
+        () => audio.removeEventListener("loadedmetadata", resume), { once: true }));
+}
+
+audio.addEventListener("timeupdate", () => {
+    if (!audio.duration) return;
+    localStorage.setItem("lastSong", currentIndex);
+    localStorage.setItem("lastTime", audio.currentTime);
+});
+
+refreshCurrent();
+syncNowPlaying();
+paintAll();
