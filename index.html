@@ -11,6 +11,9 @@
 
 <body>
 
+<div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="toast" class="toast" role="status"></div>
+
 <!-- FULL SCREEN NOW PLAYING -->
 
 <div id="nowPlayingScreen" class="now-playing-screen hidden">
@@ -56,24 +59,24 @@
         🎵 ListenX
     </div>
 
-    <button id="homeBtn">
-        🏠 Home
+    <button id="homeBtn" title="Home" aria-label="Home">
+        <span class="nav-icon">🏠</span><span class="nav-label">Home</span>
     </button>
 
-    <button id="searchBtn">
-        🔍 Search
+    <button id="searchBtn" title="Search" aria-label="Search">
+        <span class="nav-icon">🔍</span><span class="nav-label">Search</span>
     </button>
 
-    <button id="likedSongsBtn">
-        ❤️ Liked Songs
+    <button id="likedSongsBtn" title="Liked Songs" aria-label="Liked Songs">
+        <span class="nav-icon">❤️</span><span class="nav-label">Liked Songs</span>
     </button>
 
-    <button id="playlistBtn">
-        📁 Playlists
+    <button id="playlistBtn" title="Playlists" aria-label="Playlists">
+        <span class="nav-icon">📁</span><span class="nav-label">Playlists</span>
     </button>
 
-    <button id="settingsBtn">
-        ⚙️ Settings
+    <button id="settingsBtn" title="Settings" aria-label="Settings">
+        <span class="nav-icon">⚙️</span><span class="nav-label">Settings</span>
     </button>
 
 </aside>
